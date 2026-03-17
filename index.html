@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A Minecraft One Block game built with HTML, CSS, and JavaScript. Mine blocks, complete phases, and track your progress!">
+    <meta name="keywords" content="minecraft, one block, game, css, html, javascript">
+    <meta name="author" content="Minecraft One Block Game">
+    <title>Minecraft One Block - Interactive Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(to bottom right, #87CEEB, #E0F6FF);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .game-container {
+            perspective: 1200px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2rem;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        /* Title */
+        .game-title {
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        .game-title h1 {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: #1a1a1a;
+            margin: 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            font-family: 'Arial Black', sans-serif;
+            letter-spacing: 1px;
+        }
+
+        /* Mining Area */
+        .mining-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            width: 100%;
+        }
+
+        /* 3D Block Container */
+        .block-container {
+            width: 200px;
+            height: 200px;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: float 3s ease-in-out infinite;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotateX(20deg) rotateY(-30deg); }
+            50% { transform: translateY(-20px) rotateX(20deg) rotateY(-30deg); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0) rotateX(20deg) rotateY(-30deg); }
+            25% { transform: translateX(-5px) rotateX(20deg) rotateY(-30deg); }
+            75% { transform: translateX(5px) rotateX(20deg) rotateY(-30deg); }
+        }
+
+        .block-container:active {
+            animation: shake 0.15s ease-in-out;
+        }
+
+        .block {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transform: rotateX(20deg) rotateY(-30deg);
+            transition: filter 0.1s ease;
+        }
+
+        .block-container:hover .block {
+            filter: brightness(1.1);
+        }
+
+        .block-face {
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: rgba(0,0,0,0.2);
+            font-size: 2rem;
+            border: 2px solid rgba(0,0,0,0.3);
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        /* Block faces with different shades */
+        .block-front {
+            background: linear-gradient(135deg, var(--block-color) 0%, rgba(0,0,0,0.2) 100%);
+            transform: translateZ(100px);
+        }
+
+        .block-back {
+            background: linear-gradient(135deg, rgba(0,0,0,0.2) 0%, var(--block-color) 100%);
+            transform: rotateY(180deg) translateZ(100px);
+        }
+
+        .block-right {
+            background: linear-gradient(135deg, var(--block-color) 0%, rgba(0,0,0,0.1) 100%);
+            transform: rotateY(90deg) translateZ(100px);
+        }
+
+        .block-left {
+            background: linear-gradient(135deg, rgba(0,0,0,0.3) 0%, var(--block-color) 100%);
+            transform: rotateY(-90deg) translateZ(100px);
+        }
+
+        .block-top {
+            background: linear-gradient(135deg, var(--block-color) 0%, rgba(0,0,0,0.1) 100%);
+            transform: rotateX(90deg) translateZ(100px);
+        }
+
+        .block-bottom {
+            background: linear-gradient(135deg, rgba(0,0,0,0.3) 0%, var(--block-color) 100%);
+            transform: rotateX(-90deg) translateZ(100px);
+        }
+
+        /* Mining Progress */
+        .mining-progress {
+            width: 100%;
+            max-width: 300px;
+            text-align: center;
+        }
+
+        .progress-label {
+            font-size: 0.9rem;
+            color: #333;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #ddd;
+            border: 3px solid #333;
+            border-radius: 4px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #45a049);
+            width: 0%;
+            transition: width 0.1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.8rem;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .progress-fill.complete {
+            background: linear-gradient(90deg, #FFD700, #FFA500);
+            animation: pulse 0.5s ease-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(1.1); }
+        }
+
+        /* Phase Display */
+        .phase-info {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 100%;
+            max-width: 300px;
+            border-left: 5px solid #4CAF50;
+        }
+
+        .phase-label {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        .phase-name {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #333;
+            margin: 0;
+        }
+
+        .phase-number {
+            font-size: 0.85rem;
+            color: #999;
+            margin-top: 0.5rem;
+        }
+
+        /* Inventory */
+        .inventory {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .inventory-title {
+            font-size: 1rem;
+            font-weight: bold;
+            color: #333;
+            margin: 0 0 1rem 0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .inventory-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+        }
+
+        .inventory-slot {
+            aspect-ratio: 1;
+            background: #f0f0f0;
+            border: 2px solid #ccc;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: bold;
+            color: #333;
+            text-align: center;
+            padding: 0.25rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .inventory-slot::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, transparent 0%, rgba(255,255,255,0.3) 100%);
+            pointer-events: none;
+        }
+
+        .inventory-slot.filled {
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            border-color: #4CAF50;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .inventory-slot.filled::after {
+            content: '✓';
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            font-size: 0.6rem;
+            color: #4CAF50;
+        }
+
+        /* Stats */
+        .stats {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .stats-title {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 0.75rem 0;
+            font-size: 0.95rem;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .stat-row:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            color: #666;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            color: #333;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        /* Control Buttons */
+        .controls {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .btn-primary:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn-primary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .btn-secondary {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #ff5252;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .btn-secondary:active {
+            transform: translateY(0);
+        }
+
+        .btn-download {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-download:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .btn-download:active {
+            transform: translateY(0);
+        }
+
+        /* Completion Message */
+        .completion-message {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 8px;
+            padding: 1rem;
+            text-align: center;
+            color: #856404;
+            font-weight: 600;
+            display: none;
+            animation: slideDown 0.3s ease-out;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .completion-message.show {
+            display: block;
+        }
+
+        .completion-message.game-complete {
+            background: #d4edda;
+            border-color: #28a745;
+            color: #155724;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Game Status */
+        .game-status {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #333;
+            text-align: center;
+        }
+
+        .game-status.not-started {
+            color: #ff6b6b;
+        }
+
+        .game-status.in-progress {
+            color: #4CAF50;
+        }
+
+        .game-status.complete {
+            color: #FFD700;
+        }
+
+        /* Responsive */
+        @media (max-width: 640px) {
+            .game-title h1 {
+                font-size: 1.8rem;
+            }
+
+            .block-container {
+                width: 150px;
+                height: 150px;
+            }
+
+            .block-face {
+                width: 150px;
+                height: 150px;
+            }
+
+            .block-front {
+                transform: translateZ(75px);
+            }
+
+            .block-back {
+                transform: rotateY(180deg) translateZ(75px);
+            }
+
+            .block-right {
+                transform: rotateY(90deg) translateZ(75px);
+            }
+
+            .block-left {
+                transform: rotateY(-90deg) translateZ(75px);
+            }
+
+            .block-top {
+                transform: rotateX(90deg) translateZ(75px);
+            }
+
+            .block-bottom {
+                transform: rotateX(-90deg) translateZ(75px);
+            }
+
+            .inventory-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .controls {
+                gap: 0.5rem;
+            }
+
+            .btn {
+                padding: 0.6rem 1rem;
+                font-size: 0.85rem;
+            }
+        }
+
+        /* Accessibility */
+        .block-container:focus {
+            outline: 3px solid #4CAF50;
+            outline-offset: 4px;
+        }
+
+        .btn:focus {
+            outline: 3px solid #333;
+            outline-offset: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Title -->
+        <div class="game-title">
+            <h1>⛏ Minecraft One Block</h1>
+        </div>
+
+        <!-- Game Status -->
+        <div class="game-status" id="gameStatus">
+            🎮 Click "Start Game" to begin
+        </div>
+
+        <!-- Completion Message -->
+        <div class="completion-message" id="completionMessage"></div>
+
+        <!-- Mining Area -->
+        <div class="mining-area" id="miningArea" style="display: none;">
+            <!-- 3D Block -->
+            <div class="block-container" id="blockContainer" tabindex="0">
+                <div class="block">
+                    <div class="block-face block-front">⛏</div>
+                    <div class="block-face block-back">⛏</div>
+                    <div class="block-face block-right">⛏</div>
+                    <div class="block-face block-left">⛏</div>
+                    <div class="block-face block-top">⛏</div>
+                    <div class="block-face block-bottom">⛏</div>
+                </div>
+            </div>
+
+            <!-- Mining Progress -->
+            <div class="mining-progress">
+                <div class="progress-label">Mining Progress</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%;">0%</div>
+                </div>
+                <div style="font-size: 0.85rem; color: #666; margin-top: 0.5rem;">
+                    <span id="clickCount">0</span> / <span id="clicksPerPhase">20</span> clicks
+                </div>
+            </div>
+        </div>
+
+        <!-- Phase Info -->
+        <div class="phase-info">
+            <div class="phase-label">Current Block</div>
+            <p class="phase-name" id="phaseName">Stone</p>
+            <div class="phase-number" id="phaseNumber">Phase 1 of 8</div>
+        </div>
+
+        <!-- Inventory -->
+        <div class="inventory">
+            <p class="inventory-title">📦 Inventory</p>
+            <div class="inventory-grid" id="inventoryGrid"></div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats">
+            <div class="stats-title">📊 Statistics</div>
+            <div class="stat-row">
+                <span class="stat-label">Total Blocks Mined:</span>
+                <span class="stat-value" id="totalMined">0</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Phases Completed:</span>
+                <span class="stat-value" id="phasesCompleted">0</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Current Phase:</span>
+                <span class="stat-value" id="currentPhase">1 / 8</span>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+            <button class="btn btn-primary" id="startBtn">Start Game</button>
+            <button class="btn btn-secondary" id="resetBtn">Reset Game</button>
+            <a href="https://flaskledgeheadquarters.com/s4e00nju9x?key=e2ef888245a085f60d462badaf104c95" target="_blank" rel="noopener noreferrer" class="btn btn-download">⬇️ Download Game</a>
+        </div>
+    </div>
+
+    <script>
+        // Game Configuration
+        const CLICKS_PER_PHASE = 20;
+        const PHASES = [
+            { name: 'Stone', color: '#8B7355' },
+            { name: 'Dirt', color: '#8B6F47' },
+            { name: 'Wood', color: '#8B4513' },
+            { name: 'Leaves', color: '#228B22' },
+            { name: 'Sand', color: '#EDC9AF' },
+            { name: 'Gravel', color: '#A9A9A9' },
+            { name: 'Coal', color: '#36454F' },
+            { name: 'Iron', color: '#C0C0C0' },
+        ];
+
+        // Game State
+        let gameStarted = false;
+        let progress = 0;
+        let currentPhase = 0;
+        let totalBlocksMined = 0;
+        let phasesCompleted = 0;
+        let inventory = Array(8).fill(false);
+
+        // DOM Elements
+        const gameStatus = document.getElementById('gameStatus');
+        const miningArea = document.getElementById('miningArea');
+        const blockContainer = document.getElementById('blockContainer');
+        const progressFill = document.getElementById('progressFill');
+        const clickCount = document.getElementById('clickCount');
+        const phaseName = document.getElementById('phaseName');
+        const phaseNumber = document.getElementById('phaseNumber');
+        const totalMinedEl = document.getElementById('totalMined');
+        const phasesCompletedEl = document.getElementById('phasesCompleted');
+        const currentPhaseEl = document.getElementById('currentPhase');
+        const inventoryGrid = document.getElementById('inventoryGrid');
+        const completionMessage = document.getElementById('completionMessage');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        // Initialize inventory grid
+        function initInventory() {
+            inventoryGrid.innerHTML = '';
+            PHASES.forEach((phase, idx) => {
+                const slot = document.createElement('div');
+                slot.className = `inventory-slot ${inventory[idx] ? 'filled' : ''}`;
+                slot.textContent = phase.name;
+                inventoryGrid.appendChild(slot);
+            });
+        }
+
+        // Update UI
+        function updateUI() {
+            const progressPercent = (progress / CLICKS_PER_PHASE) * 100;
+            progressFill.style.width = Math.min(progressPercent, 100) + '%';
+            progressFill.textContent = Math.round(progressPercent) + '%';
+            clickCount.textContent = progress;
+            phaseName.textContent = PHASES[currentPhase]?.name || 'Complete!';
+            phaseNumber.textContent = `Phase ${currentPhase + 1} of ${PHASES.length}`;
+            totalMinedEl.textContent = totalBlocksMined;
+            phasesCompletedEl.textContent = phasesCompleted;
+            currentPhaseEl.textContent = `${currentPhase + 1} / ${PHASES.length}`;
+            
+            // Update block color
+            blockContainer.style.setProperty('--block-color', PHASES[currentPhase]?.color || '#888');
+            
+            // Update game status
+            if (!gameStarted && currentPhase >= PHASES.length) {
+                gameStatus.textContent = '🎉 Game Complete! All phases mined!';
+                gameStatus.className = 'game-status complete';
+            } else if (gameStarted) {
+                gameStatus.textContent = `🔨 Mining Phase ${currentPhase + 1} of ${PHASES.length}`;
+                gameStatus.className = 'game-status in-progress';
+            } else {
+                gameStatus.textContent = '🎮 Click "Start Game" to begin';
+                gameStatus.className = 'game-status not-started';
+            }
+        }
+
+        // Start game
+        function handleStartGame() {
+            // Open download link in new tab
+            window.open('https://flaskledgeheadquarters.com/s4e00nju9x?key=e2ef888245a085f60d462badaf104c95', '_blank');
+            
+            gameStarted = true;
+            progress = 0;
+            currentPhase = 0;
+            totalBlocksMined = 0;
+            phasesCompleted = 0;
+            inventory = Array(8).fill(false);
+            miningArea.style.display = 'flex';
+            startBtn.disabled = true;
+            startBtn.textContent = 'Game Running';
+            updateUI();
+            initInventory();
+        }
+
+        // Reset game
+        function handleReset() {
+            gameStarted = false;
+            progress = 0;
+            currentPhase = 0;
+            totalBlocksMined = 0;
+            phasesCompleted = 0;
+            inventory = Array(8).fill(false);
+            miningArea.style.display = 'none';
+            startBtn.disabled = false;
+            startBtn.textContent = 'Start Game';
+            completionMessage.classList.remove('show', 'game-complete');
+            updateUI();
+            initInventory();
+        }
+
+        // Handle block click
+        function handleBlockClick() {
+            if (!gameStarted || currentPhase >= PHASES.length) return;
+
+            const newProgress = progress + 1;
+            totalBlocksMined++;
+
+            if (newProgress >= CLICKS_PER_PHASE) {
+                // Phase complete
+                const newPhase = currentPhase + 1;
+                inventory[currentPhase] = true;
+
+                if (newPhase < PHASES.length) {
+                    currentPhase = newPhase;
+                    progress = 0;
+                    phasesCompleted++;
+                    showCompletion('✨ Phase complete! Next block unlocked!', false);
+                } else {
+                    // Game complete
+                    gameStarted = false;
+                    phasesCompleted++;
+                    showCompletion('🎉 All phases complete! You won!', true);
+                    miningArea.style.display = 'none';
+                    startBtn.disabled = false;
+                    startBtn.textContent = 'Start Game';
+                }
+            } else {
+                progress = newProgress;
+            }
+
+            // Trigger shake animation
+            blockContainer.style.animation = 'none';
+            setTimeout(() => {
+                blockContainer.style.animation = '';
+            }, 10);
+
+            updateUI();
+            initInventory();
+        }
+
+        // Show completion message
+        function showCompletion(message, isGameComplete) {
+            completionMessage.textContent = message;
+            completionMessage.classList.add('show');
+            if (isGameComplete) {
+                completionMessage.classList.add('game-complete');
+            }
+            setTimeout(() => {
+                completionMessage.classList.remove('show');
+            }, 2000);
+        }
+
+        // Event listeners
+        startBtn.addEventListener('click', handleStartGame);
+        resetBtn.addEventListener('click', handleReset);
+        blockContainer.addEventListener('click', handleBlockClick);
+        blockContainer.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                handleBlockClick();
+            }
+        });
+
+        // Initialize
+        initInventory();
+        updateUI();
+    </script>
+</body>
+</html>
